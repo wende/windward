@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#193d54" />
+    <title>Windward · Sunveil Valley</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9IiMxMzNiNGEiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmUwYTAiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTI0IDUgMzggMjQgMjQgNDMgMTAgMjRaIi8+PHBhdGggZmlsbD0iI2ZmZTBhMCIgZD0ibTI0IDE2IDYgOC02IDgtNi04WiIvPjwvc3ZnPgo="
+      type="image/svg+xml"
+    />
+  </head>
+  <body>
+    <canvas
+      id="world"
+      aria-label="Windward. A three-dimensional exploration game in Sunveil Valley."
+    ></canvas>
+    <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="sun" viewBox="0 0 56 56">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 35 19 18l7 8M15 38 32 14l20 24M35 37l7-9M6 39q15 5 29 2t16 0M15 45q7 2 15 1" />
+            <path d="m22 28 9-8-4 9 5-2 2 7M15 26l4-1-2 4m15-19V5m7 9 3-4m-18 4-2-4m22 10 5-2M14 15l2 2" />
+            <path d="M17 33q-8-11 0-19M47 25q0-12-13-15" opacity=".55" />
+          </g>
+        </symbol>
+        <symbol id="sound" viewBox="0 0 24 24">
+          <path d="M4 9h3l5-4v14l-5-4H4z" />
+          <path id="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.3 9.3 0 0 1 0 13" />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4zM16 10l5 5m0-5-5 5" /></symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path stroke-width="2.8" d="M8.6 5.7v12.6m6.8-12.6v12.6" />
+        </symbol>
+        <symbol id="kite" viewBox="0 0 24 30">
+          <path d="M12 1 22 15 12 29 2 15Z" stroke-width="1.6" />
+          <path d="M12 9 16.4 15 12 21 7.6 15Z" fill="currentColor" stroke="none" />
+        </symbol>
+      </defs>
+    </svg>
+    <div id="hud">
+      <div class="location">
+        <svg class="sigil"><use href="#sun" /></svg>
+        <div>
+          <h1>Sunveil Valley</h1>
+          <div class="tracker">
+            <svg class="icon"><use href="#kite" /></svg><span id="count">0 / 5</span> Shrines
+          </div>
+        </div>
+      </div>
+      <div class="compass" aria-hidden="true">
+        <div id="bearings"></div>
+        <i></i>
+      </div>
+      <div class="tools">
+        <button id="audio" aria-label="Mute sound" title="Mute sound (M)">
+          <svg class="icon"><use href="#sound" /></svg>
+        </button>
+        <button id="menu" aria-label="Pause game" title="Pause (Esc)">
+          <svg class="icon"><use href="#pause" /></svg>
+        </button>
+      </div>
+      <div id="controls">
+        <div><kbd>W A S D</kbd> Move</div>
+        <div>
+          <svg class="mouse icon" viewBox="0 0 24 24">
+            <rect x="5.7" y="2.2" width="12.6" height="19.6" rx="6.3" />
+            <path d="M12 6v4" />
+          </svg>
+          Drag to look
+        </div>
+        <div><kbd>Space</kbd> Jump / Glide</div>
+        <div><kbd>E</kbd> Call</div>
+      </div>
+      <div class="touch">
+        <div id="stick" aria-label="Move"><span></span></div>
+        <button id="call" aria-label="Call">
+          <svg class="icon"><use href="#kite" /></svg>
+        </button>
+        <button id="glide" aria-label="Jump or glide">
+          <svg viewBox="0 0 32 32" class="icon"><path d="m3 9 9 4 4 9 4-9 9-4-4 7-5 2-4 7-4-7-5-2z" /></svg>
+        </button>
+      </div>
+      <div id="notice" role="status"><small></small><strong></strong><span></span></div>
+      <div id="edge">The wind turns you back toward the valley</div>
+    </div>
+    <dialog id="pausePanel" aria-labelledby="menuTitle">
+      <svg class="icon mark"><use href="#kite" /></svg>
+      <small>Sunveil Valley</small>
+      <h2 id="menuTitle">Windward</h2>
+      <p id="objective">Find the five wind shrines. Follow their light to awaken them.</p>
+      <div class="bindings">
+        <div><span>Move</span><b>W A S D</b></div>
+        <div><span>Run</span><b>Shift</b></div>
+        <div><span>Look around</span><b>Drag or ← →</b></div>
+        <div><span>Jump</span><b>Space</b></div>
+        <div><span>Glide</span><b>Hold Space</b></div>
+        <div><span>Call the wind</span><b>E</b></div>
+        <div><span>Hide interface</span><b>H</b></div>
+        <div><span>Fullscreen</span><b>F</b></div>
+      </div>
+      <p class="touchhelp">
+        Use the left stick to move and drag to look. Hold the wings to glide. Tap the diamond to call the
+        wind.
+      </p>
+      <button id="resume">Resume</button>
+      <div class="actions">
+        <button id="home">Return to ridge</button><button id="reset">New journey</button>
+      </div>
+      <div class="actions" id="confirm" hidden>
+        <span>Clear shrine progress?</span><button id="clear">Start over</button
+        ><button id="back">Cancel</button>
+      </div>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

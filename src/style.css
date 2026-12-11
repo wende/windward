@@ -1,0 +1,480 @@
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+* {
+  box-sizing: border-box;
+}
+:root {
+  color: #fffdf3;
+  font:
+    500 14px Inter,
+    sans-serif;
+  --gold: #ffdf98;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --pad: clamp(22px, 3vw, 54px);
+  --shade: 0 2px 6px #14212f8c, 0 1px 2px #12223454;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #497b98;
+  user-select: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+.defs {
+  position: fixed;
+  width: 0;
+  height: 0;
+}
+.icon {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #0e273b55, transparent 19%, transparent 77%, #22171c5e);
+  transition: opacity 0.32s;
+  text-shadow: var(--shade);
+}
+#hud.hidden,
+body.paused #hud {
+  opacity: 0;
+}
+.hidden button,
+.hidden #stick {
+  pointer-events: none;
+}
+.location,
+.tools,
+#controls {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  gap: 14px;
+}
+.location,
+.tools {
+  top: calc(var(--pad) * 0.82);
+}
+.location {
+  left: var(--pad);
+  gap: 13px;
+}
+.sigil {
+  width: 54px;
+  height: 54px;
+  filter: drop-shadow(0 1px 3px #1c2a4199);
+}
+h1 {
+  font: 600 clamp(25px, 2.24vw, 40px) / 1.08 var(--serif);
+  margin: 0 0 6px;
+  letter-spacing: 0.022em;
+}
+.tracker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+.tracker .icon {
+  width: 12px;
+  height: 16px;
+  color: var(--gold);
+  filter: drop-shadow(0 1px 2px #101f33a6);
+}
+.tracker span {
+  color: #fff1cf;
+  letter-spacing: 0.11em;
+}
+.tools {
+  right: var(--pad);
+  gap: 12px;
+}
+button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  pointer-events: auto;
+  transition:
+    background 0.16s,
+    transform 0.16s,
+    color 0.16s;
+}
+button:hover {
+  color: white;
+  transform: translateY(-1px);
+}
+button:focus-visible {
+  outline: 2px solid #ffd687;
+  outline-offset: 3px;
+}
+.tools button,
+.touch button,
+#stick {
+  border: 1px solid #fff9df85;
+  background: #0c243b3d;
+  box-shadow: 0 1px 7px #18354811;
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.tools button:hover,
+.touch button:active {
+  background: #17325280;
+}
+.tools .icon {
+  width: 21px;
+  height: 21px;
+}
+.compass {
+  position: absolute;
+  top: calc(var(--pad) * 0.8);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(30vw, 420px);
+  height: 59px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent);
+}
+#bearings {
+  position: absolute;
+  inset: 0;
+}
+#bearings::before {
+  content: '';
+  position: absolute;
+  inset: 24px 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, #fffc, #fff9e584, #fffc);
+}
+.compass i {
+  position: absolute;
+  left: 50%;
+  top: 28px;
+  width: 9px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: var(--gold);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  filter: drop-shadow(0 1px 2px #172440);
+}
+.tick,
+.bearing {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.tick {
+  height: 5px;
+  width: 1px;
+  background: #fff9db99;
+  top: 20px;
+  box-shadow: 0 0 2px #11355a33;
+}
+.tick.major {
+  height: 8px;
+  top: 17px;
+}
+.tick b {
+  position: absolute;
+  top: -19px;
+  left: 0;
+  transform: translateX(-50%);
+  font: 600 16px var(--serif);
+}
+.bearing {
+  top: 15px;
+  width: 15px;
+  height: 20px;
+  color: #ffdf8b;
+  filter: drop-shadow(0 1px 3px #24152bae);
+  fill: #734124bd;
+}
+.bearing.found {
+  color: #c3ffe8;
+  opacity: 0.72;
+}
+#controls {
+  bottom: calc(var(--pad) * 0.92);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  gap: clamp(24px, 2.65vw, 54px);
+  transition: opacity 1.3s;
+}
+#controls > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+kbd {
+  font:
+    600 11px Inter,
+    sans-serif;
+  padding: 5px 8px;
+  min-width: 24px;
+  background: #271c1940;
+  border: 1px solid #fff9;
+  border-radius: 5px;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 1px 3px #1d152535;
+  letter-spacing: 0.06em;
+}
+.mouse {
+  width: 22px;
+  height: 24px;
+  filter: drop-shadow(0 2px 3px #251d2b88);
+}
+.touch,
+.touchhelp {
+  display: none;
+}
+#notice,
+#edge {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 8px);
+  text-align: center;
+  opacity: 0;
+  transition: 0.4s;
+  width: min(94vw, 620px);
+  text-shadow:
+    0 2px 12px #112135,
+    0 1px 3px #112135a8;
+}
+#notice {
+  top: 16%;
+  display: grid;
+  gap: 7px;
+}
+small {
+  font:
+    600 10px Inter,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.27em;
+  color: #ffedc8;
+}
+#notice strong {
+  font: 600 clamp(28px, 3vw, 54px) / 1.1 var(--serif);
+}
+#notice span {
+  font-size: 13px;
+}
+#edge {
+  bottom: 18%;
+  font-size: 14px;
+}
+#notice.show,
+#edge.show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+dialog {
+  background: linear-gradient(150deg, #193849ed, #102731ef);
+  color: #fff9e9;
+  border: 1px solid #e8dfb550;
+  width: min(92vw, 470px);
+  padding: 36px 41px 27px;
+  text-align: center;
+  border-radius: 20px;
+  box-shadow: 0 26px 100px #08162636;
+}
+dialog::backdrop {
+  background: #10232d5c;
+  backdrop-filter: blur(9px);
+}
+.mark {
+  margin: 0 auto 13px;
+  color: var(--gold);
+  width: 29px;
+  height: 35px;
+}
+h2 {
+  font: 600 54px/1 var(--serif);
+  margin: 10px 0;
+}
+dialog p {
+  line-height: 1.64;
+  font-size: 13px;
+  color: #e3e7e4;
+  margin: 13px auto 24px;
+  max-width: 305px;
+}
+.bindings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block: 1px solid #e6e5d53d;
+  padding: 18px 0;
+  gap: 15px 28px;
+  margin-bottom: 26px;
+  font-size: 12px;
+}
+.bindings > div,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bindings span {
+  color: #c0d0d5;
+}
+.bindings b {
+  font-weight: 600;
+}
+#resume {
+  width: 100%;
+  padding: 14px;
+  background: #f9e3b2;
+  color: #253342;
+  border-radius: 9px;
+  font-weight: 600;
+}
+#resume:hover {
+  background: #fff1d1;
+}
+.actions {
+  justify-content: center;
+  gap: 23px;
+  margin-top: 18px;
+  font-size: 12px;
+  color: #e8e4d8;
+}
+.actions button {
+  padding: 5px;
+}
+[hidden] {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 680px) {
+  :root {
+    --pad: 18px;
+  }
+  .touch,
+  .touchhelp {
+    display: block;
+  }
+  #controls,
+  .bindings {
+    display: none;
+  }
+  .touch button,
+  #stick {
+    pointer-events: auto;
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    bottom: 32px;
+    right: 26px;
+  }
+  #glide .icon {
+    width: 34px;
+    height: 34px;
+  }
+  #call {
+    bottom: 97px;
+    right: 70px;
+    width: 45px;
+    height: 45px;
+  }
+  #stick {
+    bottom: 32px;
+    left: 26px;
+    width: 99px;
+    height: 99px;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #stick span {
+    display: block;
+    width: 42px;
+    height: 42px;
+    background: #fff7d44f;
+    border: 1px solid #fffbdaab;
+    border-radius: 100%;
+  }
+  .tools button {
+    width: 36px;
+    height: 36px;
+  }
+  .tracker {
+    font-size: 9px;
+    gap: 6px;
+  }
+  .sigil {
+    width: 37px;
+    height: 37px;
+  }
+  .location {
+    gap: 7px;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 680px) {
+  .compass {
+    top: 78px;
+    width: 52vw;
+  }
+  #notice {
+    top: 22%;
+  }
+  .tools {
+    gap: 8px;
+  }
+  dialog {
+    padding: 28px;
+  }
+}
+@media (max-height: 590px) {
+  dialog {
+    padding: 16px 30px;
+  }
+  .mark {
+    display: none;
+  }
+  h2 {
+    font-size: 39px;
+  }
+  dialog p {
+    margin: 10px auto;
+  }
+  .actions {
+    margin-top: 7px;
+  }
+  .bindings {
+    gap: 8px 26px;
+    margin: 12px auto;
+    padding: 12px 0;
+  }
+}

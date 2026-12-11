@@ -1,0 +1,8 @@
+node_modules
+dist
+output
+screenshots
+docs
+*.zip
+progress.md
+.env*
