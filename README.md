@@ -1,8 +1,10 @@
 # Windward
 
+**[Play Windward in your browser](https://windward-three.vercel.app)**
+
 An original third-person exploration game in Three.js. Cross Sunveil Valley on foot, ride the wind above the aqueducts, and find five shrines in any order. Fly or walk close to a golden beacon to wake its shrine. Each one creates a rising current. After the fifth, hold glide and angle the view up or down to climb or descend freely.
 
-![The traveler overlooking the river and aqueducts of Sunveil Valley](docs/sunveil-valley.png)
+[![The traveler overlooking the river and aqueducts of Sunveil Valley](docs/sunveil-valley.png)](https://windward-three.vercel.app)
 
 ## Play
 
