@@ -18,6 +18,11 @@ const clothShader = `
     if(uType==1.){
       // Embroidered hem, and the sun-kite sign on the traveler's back.
       col=mix(vec3(.69,.055,.091),vec3(1.,.254,.088),p.y);
+      // Woven front borders meet at a small sun clasp beneath the collar.
+      float seam=min(p.x,1.-p.x);
+      float clasp=rhombus(vec2(seam,p.y-.786),vec2(.036,.103));
+      if(seam<.019) col=vec3(.558,.045,.086);
+      if(abs(seam-.018)<.003 || abs(clasp-.73)<.17 || clasp<.33) col=vec3(1.,.763,.285);
       float pattern=abs(fract(p.x*24.+.5)-.5);
       float line=abs(p.y-.151-pattern*.081);
       if(p.y<.064||abs(p.y-.235)<.012) col=vec3(.39,.053,.098);
@@ -120,14 +125,14 @@ export function traveler(scene) {
     tube(knee, 0, -0.075, 0, 0.092, 0.094, 0.084, teal)
     tube(knee, 0, -0.113, 0, 0.095, 0.096, 0.022, gold)
     ball(knee, 0, -0.365, -0.047, 0.091, 0.088, 0.145, navy)
-    const arm = group(body, s * 0.232, 1.305, 0)
+    const arm = group(body, s * 0.201, 1.305, 0)
     tube(arm, 0, -0.26, 0, 0.093, 0.088, 0.5, teal)
     tube(arm, 0, -0.48, 0, 0.097, 0.097, 0.045, gold)
     ball(arm, 0, -0.56, 0, 0.066, 0.094, 0.078, brown)
     arms.push(arm)
   }
-  tube(body, 0, 1.008, 0, 0.233, 0.323, 0.69, navy)
-  tube(body, 0, 0.701, 0, 0.328, 0.333, 0.032, gold)
+  tube(body, 0, 1.008, 0, 0.213, 0.266, 0.69, navy)
+  tube(body, 0, 0.701, 0, 0.274, 0.278, 0.032, gold)
   ball(head, 0, 0, 0, 0.228, 0.255, 0.218, skin)
   for (const s of [-1, 1]) {
     ball(head, s * 0.081, -0.025, -0.199, 0.019, 0.045, 0.02, eye)
@@ -190,20 +195,22 @@ export function traveler(scene) {
         cycle = sin(stride) * s
       hip.rotation.x = p.grounded ? cycle * run * 0.75 : -0.28 + s * 0.35 - flight * 0.46
       knee.rotation.x = p.grounded ? -(0.035 + run * 0.72 * Math.max(0, cos(stride) * s)) : -0.5
-      arms[i].rotation.z = s * (0.22 + 1.23 * flight)
-      arms[i].rotation.x = -cycle * 0.52 * run
+      arms[i].rotation.z = s * (0.147 + 1.27 * flight)
+      arms[i].rotation.x = -cycle * 0.355 * run
     })
     mantle((u, v) => {
       const a = (u - 0.5) * TAU,
         f = 1 - v
       const fold = 0.038 * cos(a * 8 + time * 2.1 * f) + 0.018 * sin(a * 13 - time)
       const wave = sin(a * 3 + time * 3.6)
-      const r = 0.262 + f * (0.36 + fold + wave * 0.044 + 0.075 * run)
+      // Pin the front panels over the tunic. Let the back and sides billow.
+      const billow = 0.21 + 0.79 * Math.min(1, 1 + cos(a))
+      const r = 0.299 + f * (0.345 + fold + wave * 0.044 + 0.075 * run)
       return [
-        sin(a) * (r + flight * pow(f, 0.68) * 0.83) + f * f * (0.136 + 0.061 * cos(3 * time)),
+        sin(a) * (r + flight * pow(f, 0.68) * 0.83) + billow * f * f * (0.136 + 0.061 * cos(3 * time)),
         1.445 -
           f * (0.95 + 0.108 * cos(a * 2) - 0.08 * wave - 0.1 * run - flight * (0.31 + 0.46 * abs(sin(a)))),
-        0.83 * r * cos(a) + 0.039 + f * f * (0.19 + run * 0.225 + flight * 0.266),
+        0.91 * r * cos(a) + 0.025 + billow * f * f * (0.19 + run * 0.225 + flight * 0.266),
       ]
     })
     scarves.forEach((fabric, k) =>

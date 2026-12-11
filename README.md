@@ -31,6 +31,6 @@ The game remembers awakened shrines and the sound setting in browser storage whe
 
 Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev`. Run `npm test` to check the movement, progression and collision model. `npm run build` produces the portable HTML file.
 
-The river and elevation field live in `src/land.js`. Terrain tiles, water reflections and mountain meshes are in `src/world.js`. The landscape uses procedural brush textures, generated foliage, and an original panoramic sky. See `src/assets/sky-source.txt` for the image prompt. The character and its cloth are built in `src/traveler.js`. Physics and progression are in `src/journey.js`.
+The river and elevation field live in `src/land.js`. Terrain tiles and water reflections are in `src/world.js`. The surrounding range uses a continuous height field and baked sunlight in `src/relief.js`, with snow, mist and drifting clouds in `src/mountains.js`. The trees combine a brush atlas drawn at startup in `src/foliage.js`, forked deciduous trees in `src/groves.js`, and instanced close-up branches in `src/firs.js`. See `src/assets/sky-source.txt` for the image prompt. The character and its cloth are built in `src/traveler.js`. Physics and progression are in `src/journey.js`.
 
 For browser testing, `window.render_game_to_text()` returns JSON with coordinates, controls and shrine state. `window.advanceTime(milliseconds)` steps the simulation and renders the result.

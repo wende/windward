@@ -5,7 +5,8 @@ import { shrines, ground, min, clamp, atan2, river, width, smooth } from './land
 import { shared, paintSky } from './paint.js'
 import { meadow } from './meadow.js'
 import { traveler } from './traveler.js'
-import { terrain, peaks, water } from './world.js'
+import { peaks, veils } from './mountains.js'
+import { terrain, water } from './world.js'
 import { groves } from './groves.js'
 import { scenery } from './scenery.js'
 import { wind } from './wind.js'
@@ -32,11 +33,14 @@ paintSky(scene)
 const tiles = terrain(scene)
 tiles(0, 0)
 peaks(scene)
+veils(scene)
 const reflect = water(scene)
-const solids = scenery(scene)
-groves(scene, solids)
+const vines = []
+const solids = scenery(scene, vines)
+const woods = groves(scene, solids, vines)
 const field = meadow(scene)
 field(0, 0)
+woods(0, 0)
 const animate = traveler(scene),
   air = wind(scene),
   audio = sound()
@@ -51,6 +55,7 @@ function frame(dt) {
   game.view(dt)
   tiles(p.pos.x, p.pos.z)
   field(p.pos.x, p.pos.z)
+  woods(p.pos.x, p.pos.z)
   shared.uHero.value.copy(p.pos)
   shared.uPulse.value.set(p.callOrigin.x, p.callOrigin.y, p.callOrigin.z, p.age < 1.6 ? p.age * 26 : -1)
   shared.uTime.value += dt

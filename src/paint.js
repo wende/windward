@@ -44,12 +44,12 @@ function paperTexture() {
 }
 
 const shadowMap = document.createElement('canvas')
-shadowMap.width = shadowMap.height = 2048
+shadowMap.width = shadowMap.height = 3072
 const ctx = shadowMap.getContext('2d')
 ctx.fillStyle = '#fff'
-ctx.fillRect(0, 0, 2048, 2048)
-ctx.translate(1024, 1024 + 160 * 2)
-ctx.scale(2, 2)
+ctx.fillRect(0, 0, shadowMap.width, shadowMap.height)
+ctx.translate(1536, 1536 + 220 * 1.5)
+ctx.scale(1.5, 1.5)
 const shadeTex = new T.CanvasTexture(shadowMap)
 shadeTex.flipY = false
 export function shade(x, z, rx, rz = rx, alpha = 0.72, angle = 0) {
@@ -84,8 +84,15 @@ const common = /* glsl */ `
   float brush(vec2 p){return texture2D(uPaper,p).g;}
   float clouds(vec2 p){return texture2D(uPaper,p).r;}
   float shadow(vec2 p) {
-    vec2 uv=(p+vec2(512.,672.))/1024.;
+    vec2 uv=(p+vec2(1024.,1244.))/2048.;
     return texture2D(uShadow,uv).r;
+  }
+  float heroShadow(vec3 p){
+    vec3 rel=p-uHero;
+    vec2 axis=vec2(.82,.572);
+    float spot=length(rel.xz);
+    float longShadow=length(vec2(dot(rel.xz,axis)*.36-.27,dot(rel.xz,vec2(-axis.y,axis.x))));
+    return max(.67*(1.-smoothstep(.075,.52,spot)),.42*(1.-smoothstep(.21,.5,longShadow)))*(1.-smoothstep(.15,2.4,abs(rel.y)));
   }
   float path(vec2 p){
     float z=p.y;
@@ -157,7 +164,7 @@ export function mesh(parent, g, m) {
 
 export function paintSky(scene) {
   const sky = new T.TextureLoader().load(skyURL)
-  sky.wrapS = T.MirroredRepeatWrapping
+
   const mat = shader(
     `
     varying vec3 vDir;
@@ -173,12 +180,20 @@ export function paintSky(scene) {
       vec3 dir=normalize(vDir);
       float az=atan(dir.x,-dir.z);
       float el=asin(dir.y);
-      vec2 uv=vec2(az/1.57079633+.51,el*1.52+.08);
-      uv.x+=sin(uTime*.016)*.009;
-      vec3 sky=texture2D(uSky,uv).rgb;
-      sky=mix(sky,vec3(.12,.40,.73),smoothstep(.525,1.1,el));
+      // Overlap successive cloud banks and vary their height around the dome.
+      float u=az*.47746483+.129*sin(az*2.)+.05*sin(az)+.618+sin(uTime*.016)*.009;
+      float v=el*(1.46+.19*sin(az*3.)*sin(az))+.079+.052*(1.-cos(az));
+      float x=fract(u)*.826;
+      vec3 sky=textureLod(uSky,vec2(x,v),0.).rgb;
+      if(x<.174){
+        vec3 previous=textureLod(uSky,vec2(x+.826,v),0.).rgb;
+        float seam=clouds(vec2(x,v*.46)*.53)-.5;
+        sky=mix(previous,sky,smoothstep(.008,.165,x+.036*seam));
+      }
+      vec3 zenith=vec3(.075,.35,.746)+.035*(clouds(dir.xz*.87)-.5);
+      sky=mix(sky,zenith,smoothstep(.78,.999,v));
       sky=mix(vec3(1.,.945,.794),sky,smoothstep(-.075,.18,el));
-      sky=mix(sky,vec3(.98,.89,.73),.16*pow(max(0.,dot(dir,normalize(vec3(-.5,.3,-1.)))),12.));
+      sky=mix(sky,vec3(1.,.91,.73),.21*pow(max(0.,dot(dir,normalize(vec3(-.5,.3,-1.)))),12.));
       gl_FragColor=vec4(grade(sky),1.);
     }`,
     { side: T.BackSide, depthWrite: false, uniforms: { uSky: { value: sky } } },

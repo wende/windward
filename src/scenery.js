@@ -20,13 +20,17 @@ import { geometry, mesh, shader, shade, tint } from './paint.js'
 const stone = shader(
   `
   attribute vec3 pigment;
+  attribute float natural;
+  varying float vRock;
   varying vec3 vP, vColor;
   void main(){
     vP=position;
     vColor=pigment;
+    vRock=natural;
     gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
   }`,
   `
+  varying float vRock;
   varying vec3 vColor,vP;
   void main(){
     vec3 ray=vP-cameraPosition;
@@ -46,7 +50,29 @@ const stone = shader(
     float edge=smoothstep(-.12,.28,light+large*.12+grit*.13);
     vec3 col=mix(shadeColor,lightColor,edge);
     col*=.92+light*.23+large*.29+grit*.126+spots*.15;
+    // Broken seams and lichen on the upper shelves, irregular stone courses
+    // and pale mineral staining on the old aqueduct.
+    vec2 faceUV=vec2(dot(vP.xz,vec2(.73,.83)),vP.y);
+    vec4 stoneSample=texture2D(uPaper,faceUV*.094);
+    float dry=stoneSample.r+.39*(stoneSample.g-.5)+.22*(spots+grit);
+    if(vRock>.5){
+      float top=smoothstep(.43,.88,n.y+.49*(dry-.45));
+      vec3 moss=mix(vec3(.246,.293,.156),vec3(.67,.66,.23),edge);
+      float mineral=texture2D(uPaper,faceUV*vec2(.069,.233)).g;
+      col+=.142*(dry-.5)+.083*(mineral-.5);
+      col=mix(col,moss*(.81+.49*grit),top*smoothstep(.44,.67,dry)*.64);
+      col+=.12*top*smoothstep(.73,.89,mineral);
+    }else{
+      vec2 uv=faceUV*vec2(.297,.723);
+      uv.x+=floor(uv.y)*.5;
+      vec2 border=abs(fract(uv+vec2(.024*dry,.013*grit))-.5);
+      float joint=smoothstep(.474,.5,max(border.x,border.y));
+      float wash=texture2D(uPaper,faceUV*vec2(.08,.017)).b;
+      col*=1.+.117*(dry-.5)+.156*(wash-.5);
+      col*=1.-.134*joint*smoothstep(.25,.68,dry)*(1.-smoothstep(66.,158.,d));
+    }
     col*=.81+shadow(vP.xz)*.19;
+    col*=1.-heroShadow(vP);
     gl_FragColor=vec4(grade(fog(col,vP)),1.);
   }`,
   { side: T.DoubleSide },
@@ -95,14 +121,14 @@ function tapestry(scene, x, y, z, w, h) {
   mesh(scene, geometry({ position: [pos, 3], uv: [uv, 2] }, idx), bannerPaint)
 }
 
-export function scenery(scene) {
+export function scenery(scene, vines) {
   const rand = random(281),
     between = (a, b) => a + (b - a) * rand()
   const solids = [],
     batches = new Map()
   function batch(x, z) {
     const key = floor(x / 104) + ',' + floor(z / 104)
-    if (!batches.has(key)) batches.set(key, { pos: [], col: [], idx: [] })
+    if (!batches.has(key)) batches.set(key, { pos: [], col: [], idx: [], rock: [] })
     return batches.get(key)
   }
   function block(x, y, z, w, h, d, color, angle = 0, k = 1) {
@@ -116,6 +142,7 @@ export function scenery(scene) {
         v = (i & 2 ? 1 : -1) * d * 0.5
       b.pos.push(x + u * cx + v * sx, y + (i >= 4 ? h : 0), z + v * cx - u * sx)
       b.col.push(...shade)
+      b.rock.push(0)
     }
     for (const n of [
       0, 1, 2, 2, 1, 3, 4, 5, 6, 6, 5, 7, 0, 1, 4, 4, 1, 5, 2, 3, 6, 6, 3, 7, 0, 2, 4, 4, 2, 6, 1, 3, 5, 5, 3,
@@ -139,6 +166,7 @@ export function scenery(scene) {
         y + h * (1 + (rand() - 0.5) * rough * 1.35),
         z + v * top,
       )
+      b.rock.push(0, 0)
       b.col.push(...tint(color, br * 0.79), ...tint(color, br * between(0.89, 1.1)))
       const j = a + 2 * i,
         l = a + ((2 * i + 2) % (2 * sides))
@@ -154,19 +182,39 @@ export function scenery(scene) {
     const w = between(0.67, 1.42) * size,
       d = between(0.55, 1.14) * size,
       h = size * between(0.84, 1.63) * squat
-    column(
-      x,
-      y - h * 0.39,
-      z,
-      w,
-      h,
-      d,
-      rand() < 0.48 ? 0x686465 : 0x857867,
-      6,
-      between(0.51, 0.91),
-      size * between(-0.37, 0.37),
-      0.29,
-    )
+    const color = rand() < 0.48 ? 0x686465 : 0x857867
+    const capWidth = between(0.45, 0.81)
+    const lean = size * between(-0.37, 0.37)
+    const rotation = rand() * TAU
+    const b = batch(x, z),
+      first = b.pos.length / 3
+    for (let i = 0; i < 6; i++) {
+      const a = rotation + (i * TAU) / 6
+      const u = w * cos(a) * between(0.71, 1.29),
+        v = d * sin(a) * between(0.71, 1.29)
+      const high = between(0.76, 1.26),
+        light = between(0.82, 1.15)
+      const foot = size > 0.26 ? Math.min(y - 0.51 * h, height(x + u, z + v) - 0.26 * size) : y - h * 0.49
+      const cap = capWidth * light
+      b.pos.push(
+        x + u,
+        foot,
+        z + v,
+        x + u * 0.91 + lean * 0.2,
+        y + h * (high - 0.812),
+        z + v * 0.93,
+        x + u * cap + lean,
+        y + h * (high - 0.407),
+        z + v * cap,
+      )
+      b.col.push(...tint(color, 0.52), ...tint(color, light * 0.87), ...tint(color, light))
+      b.rock.push(1, 1, 1)
+      const j = first + i * 3,
+        k = first + ((i + 1) % 6) * 3
+      for (let m = 0; m < 2; m++) b.idx.push(j + m, k + m, j + m + 1, j + m + 1, k + m, k + m + 1)
+      if (i > 0 && i < 5) b.idx.push(first + 2, j + 2, k + 2)
+    }
+    if (size > 0.42) shade(x, z, w * 1.35, d * 1.41, 0.84)
     if (size > 0.22) shade(x + 0.32 * size, z + 0.26 * size, w * 1.86, d * 1.8, 0.72)
     if (size > 1.3) obstacle(x, y - h, z, min(w, d) * 0.78, y + h * 0.63)
   }
@@ -196,6 +244,7 @@ export function scenery(scene) {
           cy = base + inner * sin(angle)
         const sz = dz + (i === 8 ? 0.29 : 0)
         b.pos.push(cx, cy, z - sz, cx, cy, z + sz, cx, top, z - sz, cx, top, z + sz)
+        b.rock.push(0, 0, 0, 0)
         for (let l = 0; l < 4; l++) b.col.push(...shade)
       }
       for (const n of [
@@ -271,16 +320,17 @@ export function scenery(scene) {
       const u = x + between(-w, w),
         length = between(0.6, 5.6)
       const green = rand() < 0.5 ? 0x777e29 : 0x4c622e
-      column(u, y - length, z + rand() * 0.45, 0.09, length, 0.14, green, 5, 5, rand() * 0.26, 0.16)
+      vines.push({ x: u, y, z, length })
+      column(u, y - length, z + rand() * 0.45, 0.027, length, 0.04, green, 5, 3, rand() * 0.26, 0.06)
       for (let j = 0; j < 7; j++) {
         const h = between(0, length)
         column(
           u + between(-0.26, 0.28),
           y - h,
           z + rand() * 0.43,
-          0.24,
-          0.63,
-          0.26,
+          0.098,
+          0.36,
+          0.083,
           green,
           5,
           1.4,
@@ -434,7 +484,7 @@ export function scenery(scene) {
   }
 
   for (const b of batches.values()) {
-    const g = geometry({ position: [b.pos, 3], pigment: [b.col, 3] }, b.idx)
+    const g = geometry({ position: [b.pos, 3], pigment: [b.col, 3], natural: [b.rock, 1] }, b.idx)
     mesh(scene, g, stone)
   }
   return solids
